@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "description": "Suspends idle background tabs to free memory and brings them back instantly. Shows how much RAM you've saved.",
   "minimum_chrome_version": "111",
-  "permissions": ["tabs", "storage", "alarms"],
+  "permissions": ["tabs", "storage", "alarms", "webRequest"],
+  "host_permissions": ["<all_urls>"],
   "background": {
     "service_worker": "background.js"
   },

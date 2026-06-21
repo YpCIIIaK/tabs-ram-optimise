@@ -26,6 +26,7 @@ h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: v
 .row:last-child { border-bottom: 0; }
 .hint { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
 .row small { color: var(--muted); font-weight: 400; }
+.note { margin-top: 12px; padding: 10px 12px; background: #2a2410; border: 1px solid #6b5618; border-radius: 8px; color: #e3d8b0; }
 
 select, input[type="number"], input[type="text"] {
   background: var(--bg); color: var(--text); border: 1px solid var(--border);

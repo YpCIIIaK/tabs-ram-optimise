@@ -19,6 +19,7 @@ function fmtSize(mb: number): { value: string; unit: string } {
 function badge(t: PopupState['tabs'][number]): string {
   if (t.discarded) return '<span class="badge zzz">suspended</span>';
   if (t.active) return '<span class="badge active">active</span>';
+  if (t.protected) return '<span class="badge keep" title="Has unsaved data — kept loaded">kept loaded</span>';
   if (t.audible) return '<span class="badge audio">audio</span>';
   if (t.pinned) return '<span class="badge pin">pinned</span>';
   return '';
@@ -123,9 +124,21 @@ function escapeHtml(s: string): string {
   );
 }
 
+const WARN_KEY = 'warnDismissed';
+
+async function warnDismissed(): Promise<boolean> {
+  const got = await chrome.storage.local.get(WARN_KEY);
+  return !!got[WARN_KEY];
+}
+async function showWarnIfNeeded(enabled: boolean): Promise<void> {
+  const show = enabled && !(await warnDismissed());
+  $('warn').hidden = !show;
+}
+
 async function patchSettings(patch: Partial<Settings>): Promise<void> {
   const current = await send<Settings>({ type: 'get-settings' });
   await send({ type: 'set-settings', settings: { ...current, ...patch } });
+  if (patch.enabled !== undefined) await showWarnIfNeeded(patch.enabled);
   await refresh();
 }
 
@@ -148,7 +161,17 @@ function wire(): void {
     e.preventDefault();
     chrome.runtime.openOptionsPage();
   });
+  $('warnOk').addEventListener('click', async () => {
+    await chrome.storage.local.set({ [WARN_KEY]: true });
+    $('warn').hidden = true;
+  });
 }
 
-wire();
-refresh();
+async function start(): Promise<void> {
+  wire();
+  await refresh();
+  const s = await send<Settings>({ type: 'get-settings' });
+  await showWarnIfNeeded(s.enabled);
+}
+
+start();

@@ -16,6 +16,7 @@ const SETTINGS_KEY = 'settings';
 const STATS_KEY = 'stats';
 const ACTIVE_KEY = 'lastActive'; // session: { [tabId]: epochMs }
 const DIRTY_KEY = 'formDirty'; // session: { [tabId]: true }
+const POST_KEY = 'postNav'; // session: { [tabId]: true } — top-frame loaded via POST
 const ALARM = 'sweep';
 
 // ---- settings & stats (local storage) ---------------------------------------
@@ -52,16 +53,23 @@ async function touch(tabId: number): Promise<void> {
 async function forget(tabId: number): Promise<void> {
   const active = (await getMap(ACTIVE_KEY)) as Record<string, number>;
   const dirty = (await getMap(DIRTY_KEY)) as Record<string, boolean>;
+  const post = (await getMap(POST_KEY)) as Record<string, boolean>;
   delete active[tabId];
   delete dirty[tabId];
-  await chrome.storage.session.set({ [ACTIVE_KEY]: active, [DIRTY_KEY]: dirty });
+  delete post[tabId];
+  await chrome.storage.session.set({
+    [ACTIVE_KEY]: active,
+    [DIRTY_KEY]: dirty,
+    [POST_KEY]: post,
+  });
 }
-async function setDirty(tabId: number, dirty: boolean): Promise<void> {
-  const m = (await getMap(DIRTY_KEY)) as Record<string, boolean>;
-  if (dirty) m[tabId] = true;
+async function setFlag(key: string, tabId: number, on: boolean): Promise<void> {
+  const m = (await getMap(key)) as Record<string, boolean>;
+  if (on) m[tabId] = true;
   else delete m[tabId];
-  await chrome.storage.session.set({ [DIRTY_KEY]: m });
+  await chrome.storage.session.set({ [key]: m });
 }
+const setDirty = (tabId: number, dirty: boolean) => setFlag(DIRTY_KEY, tabId, dirty);
 
 // ---- helpers ----------------------------------------------------------------
 
@@ -87,12 +95,13 @@ function isDiscardable(tab: chrome.tabs.Tab): boolean {
 async function eligibleForAuto(
   tab: chrome.tabs.Tab,
   s: Settings,
-  dirty: Record<string, boolean>
+  dirty: Record<string, boolean>,
+  post: Record<string, boolean>
 ): Promise<boolean> {
   if (!isDiscardable(tab)) return false;
   if (s.neverPinned && tab.pinned) return false;
   if (s.neverAudible && tab.audible) return false;
-  if (s.neverFormInput && tab.id != null && dirty[tab.id]) return false;
+  if (s.neverFormInput && tab.id != null && (dirty[tab.id] || post[tab.id])) return false;
   if (s.allowlist.includes(hostOf(tab.url))) return false;
   return true;
 }
@@ -118,12 +127,13 @@ async function sweep(): Promise<void> {
   const idleMs = s.idleMinutes * 60_000;
   const active = (await getMap(ACTIVE_KEY)) as Record<string, number>;
   const dirty = (await getMap(DIRTY_KEY)) as Record<string, boolean>;
+  const post = (await getMap(POST_KEY)) as Record<string, boolean>;
   const tabs = await chrome.tabs.query({});
   for (const tab of tabs) {
     if (tab.id == null) continue;
     const last = active[tab.id] ?? now; // unseen tabs start their clock now
     if (now - last < idleMs) continue;
-    if (!(await eligibleForAuto(tab, s, dirty))) continue;
+    if (!(await eligibleForAuto(tab, s, dirty, post))) continue;
     await discardTab(tab.id);
   }
 }
@@ -142,12 +152,15 @@ async function refreshBadge(): Promise<void> {
 async function buildPopupState(): Promise<PopupState> {
   const [s, stats] = await Promise.all([getSettings(), getStats()]);
   const active = (await getMap(ACTIVE_KEY)) as Record<string, number>;
+  const dirty = (await getMap(DIRTY_KEY)) as Record<string, boolean>;
+  const post = (await getMap(POST_KEY)) as Record<string, boolean>;
   const now = Date.now();
 
   const winTabs = await chrome.tabs.query({ currentWindow: true });
   const rows: TabRow[] = winTabs.map((t) => {
     const host = hostOf(t.url);
     const last = t.id != null ? active[t.id] : undefined;
+    const prot = t.id != null && !t.active && (!!dirty[t.id] || !!post[t.id]);
     return {
       id: t.id ?? -1,
       title: t.title || host || '(untitled)',
@@ -161,6 +174,7 @@ async function buildPopupState(): Promise<PopupState> {
       idleMin:
         t.active || last == null ? undefined : Math.floor((now - last) / 60_000),
       allowlisted: host ? s.allowlist.includes(host) : false,
+      protected: prot,
     };
   });
   // Idle background tabs first, then active/pinned; keeps the actionable ones on top.
@@ -184,12 +198,13 @@ async function buildPopupState(): Promise<PopupState> {
 async function suspendInactive(): Promise<void> {
   const s = await getSettings();
   const dirty = (await getMap(DIRTY_KEY)) as Record<string, boolean>;
+  const post = (await getMap(POST_KEY)) as Record<string, boolean>;
   const tabs = await chrome.tabs.query({ currentWindow: true });
   for (const tab of tabs) {
     if (tab.id == null) continue;
     // Manual "suspend inactive" ignores the idle timer but still respects the
     // safety guards (pinned/audio/forms/allowlist) the user configured.
-    if (!(await eligibleForAuto(tab, s, dirty))) continue;
+    if (!(await eligibleForAuto(tab, s, dirty, post))) continue;
     await discardTab(tab.id);
   }
 }
@@ -292,6 +307,18 @@ chrome.windows.onFocusChanged.addListener(async (winId) => {
   const [tab] = await chrome.tabs.query({ active: true, windowId: winId });
   if (tab?.id != null) await touch(tab.id);
 });
+
+// A top-frame navigation made with POST (e.g. the page shown right after
+// submitting a form) cannot be safely reloaded — discarding it would trigger a
+// "confirm form resubmission" or lose the result. We can't detect this from the
+// page, so we watch the request method here and protect such tabs automatically.
+chrome.webRequest.onBeforeRequest.addListener(
+  (d) => {
+    if (d.tabId < 0 || d.frameId !== 0) return;
+    void setFlag(POST_KEY, d.tabId, d.method === 'POST');
+  },
+  { urls: ['<all_urls>'], types: ['main_frame'] }
+);
 
 chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === ALARM) void sweep();

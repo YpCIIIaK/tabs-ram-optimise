@@ -50,6 +50,8 @@ export interface TabRow {
   /** Minutes since last activity (undefined for the active tab). */
   idleMin?: number;
   allowlisted: boolean;
+  /** Held loaded because it has unsaved input / a leave-warning / POST result. */
+  protected: boolean;
 }
 
 export interface PopupState {

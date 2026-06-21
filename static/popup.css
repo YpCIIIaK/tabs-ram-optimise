@@ -21,6 +21,12 @@ header { padding: 12px 14px 8px; }
 .brand { font-weight: 700; font-size: 15px; }
 .sub { color: var(--muted); font-size: 11px; margin-top: 4px; }
 
+.notice { margin: 8px 14px 4px; padding: 10px 12px; border-radius: 10px; background: #2a2410; border: 1px solid #6b5618; font-size: 12px; }
+.notice-body { color: #e3d8b0; }
+.notice .star-ex { color: #e3b341; }
+.notice-x { margin-top: 8px; background: #6b5618; color: #fff; border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
+.notice-x:hover { filter: brightness(1.1); }
+
 /* hero metric */
 .hero {
   margin: 6px 14px 12px;
@@ -69,6 +75,7 @@ select { background: var(--panel); color: var(--text); border: 1px solid var(--b
 .badge.active { background: #11243d; color: #79c0ff; }
 .badge.audio { background: #2d2410; color: #e3b341; }
 .badge.pin { background: #2a2030; color: #d2a8ff; }
+.badge.keep { background: #2a2410; color: #e3b341; }
 .iconbtn { flex: none; background: transparent; border: 1px solid var(--border); color: var(--text); border-radius: 6px; cursor: pointer; width: 26px; height: 26px; font-size: 13px; line-height: 1; }
 .iconbtn:hover { border-color: var(--muted); }
 .iconbtn.star.on { color: #e3b341; border-color: #6b5618; }
