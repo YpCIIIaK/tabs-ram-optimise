@@ -11,7 +11,8 @@ instantly when you return. It shows exactly how much RAM you're saving.
 - **Per-tab control** — suspend or wake any tab from the popup; star a site to
   never suspend it.
 - **Safety guards** — never suspends the active tab, and optionally skips pinned
-  tabs, tabs playing audio, and tabs with unsaved form input.
+  tabs, tabs playing audio, and tabs with unsaved changes (typed text, or pages
+  that warn before you leave via `beforeunload`).
 - Uses Chrome's native `tabs.discard`, so suspended tabs stay in the tab strip
   and the back/forward history is preserved.
 

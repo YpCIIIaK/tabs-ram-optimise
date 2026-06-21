@@ -12,6 +12,7 @@ const outDir = path.resolve('dist');
 const entries = {
   background: 'src/background/sw.ts',
   formwatch: 'src/content/formwatch.ts',
+  guard: 'src/content/guard.ts',
   popup: 'src/ui/popup/popup.ts',
   options: 'src/ui/options/options.ts',
 };

@@ -32,3 +32,12 @@ document.addEventListener(
 // Submitting or resetting the form clears the unsaved state.
 document.addEventListener('submit', () => report(false), true);
 document.addEventListener('reset', () => report(false), true);
+
+// The MAIN-world guard (guard.js) posts this when the page registers a
+// beforeunload handler — a page that warns before leaving must never be
+// silently discarded. Once protected, it stays protected for the page's life.
+window.addEventListener('message', (e) => {
+  if (e.source === window && (e.data as { __tabresurrect?: string })?.__tabresurrect === 'protect') {
+    report(true);
+  }
+});
