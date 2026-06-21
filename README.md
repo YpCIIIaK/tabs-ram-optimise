@@ -19,9 +19,14 @@ instantly when you return. It shows exactly how much RAM you're saving.
 ## How suspending works
 
 A suspended tab is *discarded*: Chrome drops its renderer process (freeing the
-memory) but keeps the tab entry. Clicking it reloads the page. The memory figure
-is an estimate — `suspended tabs × per-tab MB` (the per-tab number is adjustable
-in Settings) — because MV3 has no API to read real per-tab memory.
+memory) but keeps the tab entry. Clicking it reloads the page.
+
+MV3 has no API for real per-tab memory, so the figure is `suspended tabs ×
+per-tab MB`. To keep it honest, the per-tab number **self-calibrates**: for the
+first several discards TabResurrect samples system free memory (via
+`system.memory`) right before and after, and once it has a few plausible
+measurements it switches from the starting estimate to the measured average for
+your machine. The popup shows which basis is in use.
 
 ## Build
 

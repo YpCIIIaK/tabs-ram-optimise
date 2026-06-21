@@ -39,6 +39,7 @@ header { padding: 12px 14px 8px; }
 .hero-num { font-size: 40px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .hero-unit { font-size: 18px; font-weight: 600; color: var(--muted); margin-left: 4px; }
 .hero-label { color: var(--muted); font-size: 12px; margin-top: 4px; text-transform: uppercase; letter-spacing: .05em; }
+.hero-basis { color: var(--muted); font-size: 11px; margin-top: 4px; }
 .hero-meta { display: flex; justify-content: center; gap: 18px; margin-top: 10px; font-size: 12px; color: var(--muted); }
 .hero-meta b { color: var(--text); }
 

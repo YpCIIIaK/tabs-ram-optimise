@@ -32,10 +32,23 @@ async function getStats(): Promise<Stats> {
   const got = await chrome.storage.local.get(STATS_KEY);
   return { ...DEFAULT_STATS, ...(got[STATS_KEY] as Stats | undefined) };
 }
-async function bumpStats(mb: number): Promise<void> {
-  const s = await getStats();
+
+// Per-tab MB figure: once we have a few real measurements, use their average
+// (accurate for this machine); until then fall back to the configured estimate.
+function calibratedPerTab(stats: Stats, settings: Settings): number {
+  return stats.measuredCount >= 3 ? stats.measuredMb / stats.measuredCount : settings.mbPerTab;
+}
+
+async function recordSuspend(measuredMb: number | null): Promise<void> {
+  const [s, settings] = await Promise.all([getStats(), getSettings()]);
   s.totalSuspended += 1;
-  s.mbSavedTotal += mb;
+  if (measuredMb != null) {
+    s.measuredMb += measuredMb;
+    s.measuredCount += 1;
+    s.mbSavedTotal += measuredMb;
+  } else {
+    s.mbSavedTotal += calibratedPerTab(s, settings);
+  }
   await chrome.storage.local.set({ [STATS_KEY]: s });
 }
 
@@ -106,16 +119,44 @@ async function eligibleForAuto(
   return true;
 }
 
+async function availBytes(): Promise<number | null> {
+  try {
+    const info = await chrome.system.memory.getInfo();
+    return info.availableCapacity;
+  } catch {
+    return null;
+  }
+}
+const delay = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
 async function discardTab(tabId: number): Promise<boolean> {
+  // Measure the real RAM freed for the first handful of discards to calibrate the
+  // per-tab figure; after that, skip the measurement so sweeps stay fast.
+  const stats = await getStats();
+  const measure = stats.measuredCount < 8;
+  const before = measure ? await availBytes() : null;
+
   try {
     await chrome.tabs.discard(tabId);
-    const s = await getSettings();
-    await bumpStats(s.mbPerTab);
-    await refreshBadge();
-    return true;
   } catch {
     return false;
   }
+
+  let freedMb: number | null = null;
+  if (before != null) {
+    await delay(900); // let the renderer process tear down and RAM be reclaimed
+    const after = await availBytes();
+    if (after != null) {
+      const d = (after - before) / 1e6;
+      // Keep only plausible single-tab values; system memory is noisy and other
+      // processes may allocate/free during the window.
+      if (d >= 30 && d <= 1500) freedMb = d;
+    }
+  }
+
+  await recordSuspend(freedMb);
+  await refreshBadge();
+  return true;
 }
 
 // ---- auto-suspend sweep ------------------------------------------------------
@@ -182,13 +223,16 @@ async function buildPopupState(): Promise<PopupState> {
 
   const all = await chrome.tabs.query({});
   const suspendedNow = all.filter((t) => t.discarded).length;
+  const perTabMb = calibratedPerTab(stats, s);
 
   return {
     settings: s,
     stats,
     tabs: rows,
     suspendedNow,
-    mbSavedNow: suspendedNow * s.mbPerTab,
+    mbSavedNow: suspendedNow * perTabMb,
+    perTabMb,
+    calibrated: stats.measuredCount >= 3,
     totalTabs: all.length,
   };
 }

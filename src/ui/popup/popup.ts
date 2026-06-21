@@ -103,6 +103,9 @@ function render(state: PopupState): void {
   const now = fmtSize(state.mbSavedNow);
   $('savedNow').textContent = now.value;
   $('savedUnit').textContent = now.unit;
+  $('heroBasis').textContent = state.calibrated
+    ? `measured ≈ ${Math.round(state.perTabMb)} MB/tab on this PC`
+    : `estimate ${Math.round(state.perTabMb)} MB/tab — calibrating…`;
   $('suspendedNow').textContent = String(state.suspendedNow);
   $('totalTabs').textContent = String(state.totalTabs);
 

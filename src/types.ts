@@ -11,7 +11,7 @@ export interface Settings {
   neverAudible: boolean;
   /** Never auto-suspend a tab that has unsaved form input (best-effort). */
   neverFormInput: boolean;
-  /** Per-tab memory estimate (MB) used for the savings metric. */
+  /** Starting per-tab memory estimate (MB); self-calibrates from real measurements. */
   mbPerTab: number;
   /** Domains that are never auto-suspended. */
   allowlist: string[];
@@ -23,18 +23,27 @@ export const DEFAULT_SETTINGS: Settings = {
   neverPinned: true,
   neverAudible: true,
   neverFormInput: true,
-  mbPerTab: 350,
+  mbPerTab: 250,
   allowlist: [],
 };
 
 export interface Stats {
   /** Lifetime count of tabs auto/manually suspended. */
   totalSuspended: number;
-  /** Lifetime estimated MB freed (sum of mbPerTab at each suspend). */
+  /** Lifetime MB freed — real measured deltas where available, else estimated. */
   mbSavedTotal: number;
+  /** Sum of real measured MB freed (system RAM delta around a discard). */
+  measuredMb: number;
+  /** Number of discards that produced a usable measurement. */
+  measuredCount: number;
 }
 
-export const DEFAULT_STATS: Stats = { totalSuspended: 0, mbSavedTotal: 0 };
+export const DEFAULT_STATS: Stats = {
+  totalSuspended: 0,
+  mbSavedTotal: 0,
+  measuredMb: 0,
+  measuredCount: 0,
+};
 
 /** Snapshot of one tab for the popup list. */
 export interface TabRow {
@@ -61,8 +70,12 @@ export interface PopupState {
   tabs: TabRow[];
   /** Currently suspended tab count across all windows. */
   suspendedNow: number;
-  /** Live estimated MB freed right now (suspendedNow * mbPerTab). */
+  /** Live MB freed right now (suspendedNow * per-tab figure). */
   mbSavedNow: number;
+  /** Per-tab MB figure used for the live metric. */
+  perTabMb: number;
+  /** True once the per-tab figure comes from real measurements, not the estimate. */
+  calibrated: boolean;
   totalTabs: number;
 }
 

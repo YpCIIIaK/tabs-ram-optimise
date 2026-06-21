@@ -13,7 +13,7 @@
 
       <section class="stats">
         <div class="card"><span id="stTabs" class="card-num">0</span><span class="card-label">Tabs suspended (lifetime)</span></div>
-        <div class="card"><span id="stSaved" class="card-num">0</span><span class="card-label">Estimated RAM·time freed</span></div>
+        <div class="card"><span id="stSaved" class="card-num">0</span><span class="card-label">RAM freed (lifetime)</span></div>
       </section>
 
       <section class="panel">
@@ -34,7 +34,7 @@
           </select>
         </label>
         <label class="row">
-          <span>Estimated memory per tab (MB)</span>
+          <span>Starting memory estimate per tab (MB) <small>(auto-calibrates from real measurements)</small></span>
           <input type="number" id="mbPerTab" min="50" max="2000" step="50" />
         </label>
         <p class="hint note">Tabs with typed text, a "leave page?" warning, or a POST result are detected and never auto-suspended. A few pages can't be detected automatically — if reloading one would lose data, add it to the never-suspend list or pin the tab.</p>

@@ -1,5 +1,5 @@
 // Options page: full settings, allowlist management and lifetime stats.
-import { Settings, Stats, RuntimeMessage } from '../../types';
+import { Settings, Stats, DEFAULT_STATS, RuntimeMessage } from '../../types';
 
 function send<T = any>(msg: RuntimeMessage): Promise<T> {
   return chrome.runtime.sendMessage(msg);
@@ -108,7 +108,7 @@ function wire(): void {
   });
   $('clearStats').addEventListener('click', async () => {
     await send({ type: 'clear-stats' });
-    renderStats({ totalSuspended: 0, mbSavedTotal: 0 });
+    renderStats({ ...DEFAULT_STATS });
   });
 }
 
