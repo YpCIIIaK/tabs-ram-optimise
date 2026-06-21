@@ -11,8 +11,8 @@ instantly when you return. It shows exactly how much RAM you're saving.
 - **Per-tab control** — suspend or wake any tab from the popup; star a site to
   never suspend it.
 - **Safety guards** — never suspends the active tab, and optionally skips pinned
-  tabs, tabs playing audio, and tabs with unsaved changes (typed text, or pages
-  that warn before you leave via `beforeunload`).
+  tabs, tabs playing audio, tabs where you typed text, and tabs loaded by
+  submitting a form (POST) that can't be safely reloaded.
 - Uses Chrome's native `tabs.discard`, so suspended tabs stay in the tab strip
   and the back/forward history is preserved.
 
@@ -43,5 +43,7 @@ Load unpacked.
 - `tabs` — list tabs and call `tabs.discard` / `tabs.reload`.
 - `storage` — settings, lifetime stats, per-tab activity timers.
 - `alarms` — the once-a-minute idle sweep.
-- content script `formwatch.js` — flags tabs with unsaved form input so they
+- `webRequest` + `<all_urls>` — detect top-frame POST navigations to protect them.
+- `system.memory` — sample free RAM to calibrate the per-tab savings figure.
+- content script `formwatch.js` — flags tabs where the user typed text so they
   aren't suspended.

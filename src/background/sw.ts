@@ -35,8 +35,18 @@ async function getStats(): Promise<Stats> {
 
 // Per-tab MB figure: once we have a few real measurements, use their average
 // (accurate for this machine); until then fall back to the configured estimate.
+// Every branch is guarded so the result is always a finite, positive number.
+function estimateMb(settings: Settings): number {
+  const v = settings.mbPerTab;
+  return Number.isFinite(v) && v > 0 ? v : DEFAULT_SETTINGS.mbPerTab;
+}
+function measuredAvg(stats: Stats): number | null {
+  if (stats.measuredCount < 3 || !(stats.measuredMb > 0)) return null;
+  const avg = stats.measuredMb / stats.measuredCount;
+  return Number.isFinite(avg) && avg > 0 ? avg : null;
+}
 function calibratedPerTab(stats: Stats, settings: Settings): number {
-  return stats.measuredCount >= 3 ? stats.measuredMb / stats.measuredCount : settings.mbPerTab;
+  return measuredAvg(stats) ?? estimateMb(settings);
 }
 
 async function recordSuspend(measuredMb: number | null): Promise<void> {
@@ -221,8 +231,8 @@ async function buildPopupState(): Promise<PopupState> {
   // Idle background tabs first, then active/pinned; keeps the actionable ones on top.
   rows.sort((a, b) => (b.idleMin ?? -1) - (a.idleMin ?? -1));
 
-  const all = await chrome.tabs.query({});
-  const suspendedNow = all.filter((t) => t.discarded).length;
+  // Counts reflect the window the user is looking at (matching the list above).
+  const suspendedNow = winTabs.filter((t) => t.discarded).length;
   const perTabMb = calibratedPerTab(stats, s);
 
   return {
@@ -232,8 +242,8 @@ async function buildPopupState(): Promise<PopupState> {
     suspendedNow,
     mbSavedNow: suspendedNow * perTabMb,
     perTabMb,
-    calibrated: stats.measuredCount >= 3,
-    totalTabs: all.length,
+    calibrated: measuredAvg(stats) != null,
+    totalTabs: winTabs.length,
   };
 }
 
