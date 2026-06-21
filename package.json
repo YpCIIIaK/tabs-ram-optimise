@@ -1,0 +1,17 @@
+{
+  "name": "@ext-suite/tab-resurrect",
+  "version": "0.1.0",
+  "description": "TabResurrect — suspends idle tabs to free memory, with live savings metrics and per-tab control",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.270",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10"
+  }
+}

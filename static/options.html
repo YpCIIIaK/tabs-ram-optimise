@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="options.css" />
+    <title>TabResurrect — Settings</title>
+  </head>
+  <body>
+    <main>
+      <h1>⚡ TabResurrect</h1>
+      <p class="lede">Suspends idle background tabs to free memory and reloads them instantly when you come back.</p>
+
+      <section class="stats">
+        <div class="card"><span id="stTabs" class="card-num">0</span><span class="card-label">Tabs suspended (lifetime)</span></div>
+        <div class="card"><span id="stSaved" class="card-num">0</span><span class="card-label">Estimated RAM·time freed</span></div>
+      </section>
+
+      <section class="panel">
+        <h2>Auto-suspend</h2>
+        <label class="row">
+          <span>Suspend idle tabs automatically</span>
+          <label class="switch"><input type="checkbox" id="enabled" /><span class="slider"></span></label>
+        </label>
+        <label class="row">
+          <span>Idle time before suspend</span>
+          <select id="idle">
+            <option value="5">5 minutes</option>
+            <option value="15">15 minutes</option>
+            <option value="30">30 minutes</option>
+            <option value="60">1 hour</option>
+            <option value="120">2 hours</option>
+            <option value="240">4 hours</option>
+          </select>
+        </label>
+        <label class="row">
+          <span>Estimated memory per tab (MB)</span>
+          <input type="number" id="mbPerTab" min="50" max="2000" step="50" />
+        </label>
+      </section>
+
+      <section class="panel">
+        <h2>Never suspend…</h2>
+        <label class="row"><span>Pinned tabs</span><label class="switch"><input type="checkbox" id="neverPinned" /><span class="slider"></span></label></label>
+        <label class="row"><span>Tabs playing audio</span><label class="switch"><input type="checkbox" id="neverAudible" /><span class="slider"></span></label></label>
+        <label class="row"><span>Tabs with unsaved form input</span><label class="switch"><input type="checkbox" id="neverFormInput" /><span class="slider"></span></label></label>
+      </section>
+
+      <section class="panel">
+        <h2>Never-suspend sites</h2>
+        <p class="hint">These domains are always kept loaded.</p>
+        <div class="add"><input type="text" id="allowInput" placeholder="example.com" /><button id="allowAdd" class="btn">Add</button></div>
+        <ul id="allowlist"></ul>
+      </section>
+
+      <section class="panel danger">
+        <h2>Reset</h2>
+        <button id="clearStats" class="btn ghost">Clear saved-memory stats</button>
+      </section>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>
